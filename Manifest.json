@@ -1,0 +1,10 @@
+{
+  "name": "MonkeVr",
+  "short_name": "MonkeVr",
+  "description": "A fun vr game where you can explore and play other game modes as a Monke",
+  "start_url": "/Monke/",
+  "scope": "/Monke/",
+  "display": "fullscreen",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
