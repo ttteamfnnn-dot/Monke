@@ -1,0 +1,57 @@
+name: Build Quest APK
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/quest.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Make the app with Meta's tool
+        run: |
+          mkdir gen && cd gen
+          npm install @meta-quest/bubblewrap-core@1.24.1
+          cat > gen.js <<'EOF'
+          const path = require('path');
+          const {TwaManifest, TwaGenerator, ConsoleLog} = require('@meta-quest/bubblewrap-core');
+          const raw = 'https://raw.githubusercontent.com/ttteamfnnn-dot/Monke/main/';
+          const manifest = new TwaManifest({
+            packageId: 'io.github.ttteamfnnn_dot.twa', applicationId: '1582448898279829',
+            host: 'ttteamfnnn-dot.github.io', startUrl: '/Monke/', fullScopeUrl: 'https://ttteamfnnn-dot.github.io/Monke/',
+            webManifestUrl: raw + 'manifest.json',
+            name: 'MonkeVr', launcherName: 'MonkeVr', appVersion: '1.0.1', appVersionCode: 2,
+            display: 'fullscreen', orientation: 'landscape', themeColor: '#000000', navigationColor: '#000000',
+            backgroundColor: '#000000', iconUrl: raw + 'icon.png', splashScreenFadeOutDuration: 300,
+            isMetaQuest: true, horizonOSAppMode: '2D', enableMicrophone: true, enableNotifications: false,
+            signingKey: {path: './android.keystore', alias: 'android'}, shortcuts: [], generatorApp: 'bubblewrap-cli',
+          });
+          new TwaGenerator().createTwaProject(path.resolve('app-project'), manifest, new ConsoleLog('gen'))
+            .then(() => console.log('project created'))
+            .catch((e) => { console.error(e); process.exit(1); });
+          EOF
+          node gen.js
+          sed -i "/androidbrowserhelper:2.5.0'/a\    implementation 'com.meta.androidbrowserhelper:horizonpermissions:1.0.0'" app-project/app/build.gradle
+      - name: Build the APK
+        run: |
+          cd gen/app-project
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Save the APK here
+        run: |
+          cp gen/app-project/app/build/outputs/apk/release/app-release-unsigned.apk Monke-unsigned.apk
+          git config user.name builder
+          git config user.email builder@users.noreply.github.com
+          git add Monke-unsigned.apk
+          git commit -m "Add Quest build"
+          git pull --rebase
+          git push
