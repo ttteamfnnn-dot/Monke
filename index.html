@@ -1266,4 +1266,7 @@ ren.setAnimationLoop(()=>{
  if(death)deathScene(dt);else if(fade>0){fade=Math.max(0,fade-dt*2);tint(0,fade);}
  panels.forEach(p=>p.visible=p.open&&!death&&p.position.distanceTo(head)<3);
  others.forEach(o=>{if(o.rag){const h=o.parts[0];h.position.y=o.y-.9;h.rotation.z=1.5;}});monster.visible=mode!=='gun'&&!LV[mode];film(dt);ren.render(scene,cam);});
+// Go straight into VR when launched as the Quest app. A normal browser refuses without a click, so the ENTER VR button still works there.
+navigator.xr?.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor','hand-tracking','layers']})
+ .then(s=>ren.xr.setSession(s)).catch(e=>console.log('Auto VR skipped:',e.message));
 </script>
